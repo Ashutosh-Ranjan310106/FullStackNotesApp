@@ -1,0 +1,20 @@
+$kind: http-request
+name: Profile — Me
+method: GET
+url: '{{base_url}}/me'
+order: 310
+headers:
+  - key: Authorization
+    value: 'Bearer {{token}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status 200', () => pm.response.to.have.status(200));
+      const j = pm.response.json();
+      pm.test('Profile response schema is exact', () => {
+        pm.expect(j).to.have.all.keys('message', 'data');
+        pm.expect(j.message).to.eql('Success');
+        pm.expect(j.data).to.have.all.keys('id', 'username', 'email', 'first_name', 'last_name', 'full_name');
+        pm.expect(j.data.email).to.eql(pm.collectionVariables.get('test_email'));
+      });

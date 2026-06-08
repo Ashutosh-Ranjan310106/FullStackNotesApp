@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{base_url}}/notes?pinned=true"
+method: GET
+headers:
+  Authorization: Bearer {{token}}
+queryParams:
+  pinned: "true"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 200', () => pm.response.to.have.status(200));
+      const notes = pm.response.json().data.notes;
+      pm.test('All returned notes are pinned', () => notes.forEach(n => pm.expect(n.is_pinned).to.be.true));
+    language: text/javascript
+order: 7000

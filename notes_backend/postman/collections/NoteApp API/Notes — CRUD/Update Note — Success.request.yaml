@@ -1,0 +1,23 @@
+$kind: http-request
+url: "{{base_url}}/notes/{{note_id}}"
+method: PUT
+headers:
+  Content-Type: application/json
+  Authorization: Bearer {{token}}
+body:
+  type: text
+  content: |-
+    {
+      "title": "Updated Note Title",
+      "content": "Updated content here.",
+      "category": "Personal",
+      "color": "#e6f7ff"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 200', () => pm.response.to.have.status(200));
+      pm.test('Title updated', () => pm.expect(pm.response.json().data.title).to.eql('Updated Note Title'));
+      pm.test('Category updated', () => pm.expect(pm.response.json().data.category).to.eql('Personal'));
+    language: text/javascript
+order: 12000

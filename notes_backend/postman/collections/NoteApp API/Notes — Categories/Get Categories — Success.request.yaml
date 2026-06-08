@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{base_url}}/notes/categories"
+method: GET
+headers:
+  Authorization: Bearer {{token}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 200', () => pm.response.to.have.status(200));
+      pm.test('categories is array', () => pm.expect(pm.response.json().data.categories).to.be.an('array'));
+    language: text/javascript
+order: 1000

@@ -1,0 +1,48 @@
+$kind: http-request
+
+name: Gateway Health — OK
+
+method: GET
+
+url: '{{base_url}}/health'
+
+order: 100
+
+scripts:
+
+  - type: afterResponse
+
+    language: text/javascript
+
+    code: |-
+
+      pm.test('Status 200', () => pm.response.to.have.status(200));
+
+      const j = pm.response.json();
+
+      pm.test('Gateway schema is exact', () => {
+
+        pm.expect(j).to.have.all.keys('gateway', 'services');
+
+        pm.expect(j.gateway).to.eql('ok');
+
+        pm.expect(j.services).to.be.an('object');
+
+        pm.expect(j.services).to.have.property('auth-service');
+
+        pm.expect(j.services).to.have.property('notes-service');
+
+        pm.expect(j.services['auth-service']).to.have.all.keys('service', 'status');
+
+        pm.expect(j.services['auth-service'].service).to.eql('auth-service');
+
+        pm.expect(j.services['auth-service'].status).to.eql('ok');
+
+        pm.expect(j.services['notes-service']).to.have.all.keys('service', 'status');
+
+        pm.expect(j.services['notes-service'].service).to.eql('notes-service');
+
+        pm.expect(j.services['notes-service'].status).to.eql('ok');
+
+      });
+

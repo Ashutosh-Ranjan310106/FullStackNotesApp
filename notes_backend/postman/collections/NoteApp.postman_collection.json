@@ -1,0 +1,875 @@
+{
+  "info": {
+    "name": "NoteApp API Suite",
+    "description": "Reusable API test suite for NoteApp API Gateway covering auth, profile, and notes flows.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Gateway Health \u2014 OK",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/health"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "",
+              "const j = pm.response.json();",
+              "",
+              "pm.test('Gateway schema is exact', () => {",
+              "",
+              "  pm.expect(j).to.have.all.keys('gateway', 'services');",
+              "",
+              "  pm.expect(j.gateway).to.eql('ok');",
+              "",
+              "  pm.expect(j.services).to.be.an('object');",
+              "",
+              "  pm.expect(j.services).to.have.property('auth-service');",
+              "",
+              "  pm.expect(j.services).to.have.property('notes-service');",
+              "",
+              "  pm.expect(j.services['auth-service']).to.have.all.keys('service', 'status');",
+              "",
+              "  pm.expect(j.services['auth-service'].service).to.eql('auth-service');",
+              "",
+              "  pm.expect(j.services['auth-service'].status).to.eql('ok');",
+              "",
+              "  pm.expect(j.services['notes-service']).to.have.all.keys('service', 'status');",
+              "",
+              "  pm.expect(j.services['notes-service'].service).to.eql('notes-service');",
+              "",
+              "  pm.expect(j.services['notes-service'].status).to.eql('ok');",
+              "",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Register \u2014 Success",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/register"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "\n{\n\n  \"first_name\": \"Test\",\n\n  \"last_name\": \"User\",\n\n  \"email\": \"{{test_email}}\",\n\n  \"password\": \"{{test_password}}\"\n\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "const uniqueEmail = `user_${Date.now()}_${Math.floor(Math.random() * 10000)}@example.com`;",
+              "",
+              "pm.collectionVariables.set('test_email', uniqueEmail);",
+              "",
+              "pm.collectionVariables.set('duplicate_email', uniqueEmail);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "",
+              "const j = pm.response.json();",
+              "",
+              "pm.test('Register response schema is exact', () => {",
+              "",
+              "  pm.expect(j).to.have.all.keys('message', 'data');",
+              "",
+              "  pm.expect(j.message).to.eql('Registration successful');",
+              "",
+              "  pm.expect(j.data).to.have.all.keys('user', 'access_token');",
+              "",
+              "  pm.expect(j.data.access_token).to.be.a('string').and.not.empty;",
+              "",
+              "  pm.expect(j.data.user).to.have.all.keys('id', 'username', 'email', 'first_name', 'last_name', 'full_name');",
+              "",
+              "  pm.expect(j.data.user.email).to.eql(pm.collectionVariables.get('test_email'));",
+              "",
+              "  pm.expect(j.data.user.first_name).to.eql('Test');",
+              "",
+              "  pm.expect(j.data.user.last_name).to.eql('User');",
+              "",
+              "});",
+              "",
+              "pm.collectionVariables.set('token', j.data.access_token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Register \u2014 Missing Fields (400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/register"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "\n{\n\n  \"email\": \"incomplete@example.com\"\n\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "pm.test('Status 400', () => pm.response.to.have.status(400));",
+              "",
+              "const j = pm.response.json();",
+              "",
+              "pm.test('Error schema is exact', () => {",
+              "",
+              "  pm.expect(j).to.have.all.keys('error');",
+              "",
+              "  pm.expect(j.error).to.be.a('string').and.not.empty;",
+              "",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Register \u2014 Invalid Email (400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/register"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "\n{\n\n  \"first_name\": \"Test\",\n\n  \"last_name\": \"User\",\n\n  \"email\": \"not-an-email\",\n\n  \"password\": \"{{test_password}}\"\n\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "pm.test('Status 400', () => pm.response.to.have.status(400));",
+              "",
+              "const j = pm.response.json();",
+              "",
+              "pm.test('Error schema is exact', () => {",
+              "",
+              "  pm.expect(j).to.have.all.keys('error');",
+              "",
+              "  pm.expect(j.error).to.be.a('string').and.include('email');",
+              "",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Register \u2014 Short Password (400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/register"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "\n{\n\n  \"first_name\": \"Test\",\n\n  \"last_name\": \"User\",\n\n  \"email\": \"shortpwd@example.com\",\n\n  \"password\": \"abc\"\n\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "pm.test('Status 400', () => pm.response.to.have.status(400));",
+              "",
+              "const j = pm.response.json();",
+              "",
+              "pm.test('Error schema is exact', () => {",
+              "",
+              "  pm.expect(j).to.have.all.keys('error');",
+              "",
+              "  pm.expect(j.error).to.be.a('string').and.include('6');",
+              "",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Register \u2014 Duplicate Email (409)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/register"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "\n{\n\n  \"first_name\": \"Test\",\n\n  \"last_name\": \"User\",\n\n  \"email\": \"{{duplicate_email}}\",\n\n  \"password\": \"{{test_password}}\"\n\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "pm.test('Status 409', () => pm.response.to.have.status(409));",
+              "",
+              "const j = pm.response.json();",
+              "",
+              "pm.test('Error schema is exact', () => {",
+              "",
+              "  pm.expect(j).to.have.all.keys('error');",
+              "",
+              "  pm.expect(j.error).to.include('already exists');",
+              "",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login \u2014 Success",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/login"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "\n{\n\n  \"email\": \"{{test_email}}\",\n\n  \"password\": \"{{test_password}}\"\n\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "",
+              "const j = pm.response.json();",
+              "",
+              "pm.test('Login response schema is exact', () => {",
+              "",
+              "  pm.expect(j).to.have.all.keys('message', 'data');",
+              "",
+              "  pm.expect(j.message).to.eql('Login successful');",
+              "",
+              "  pm.expect(j.data).to.have.all.keys('user', 'access_token');",
+              "",
+              "  pm.expect(j.data.access_token).to.be.a('string').and.not.empty;",
+              "",
+              "  pm.expect(j.data.user).to.have.all.keys('id', 'username', 'email', 'first_name', 'last_name', 'full_name');",
+              "",
+              "  pm.expect(j.data.user.email).to.eql(pm.collectionVariables.get('test_email'));",
+              "",
+              "});",
+              "",
+              "pm.collectionVariables.set('token', j.data.access_token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login \u2014 Wrong Password (401)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/login"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "\n{\n\n  \"email\": \"{{test_email}}\",\n\n  \"password\": \"wrongpassword\"\n\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "pm.test('Status 401', () => pm.response.to.have.status(401));",
+              "",
+              "const j = pm.response.json();",
+              "",
+              "pm.test('Error schema is exact', () => {",
+              "",
+              "  pm.expect(j).to.have.all.keys('error');",
+              "",
+              "  pm.expect(j.error).to.include('Invalid');",
+              "",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login \u2014 Missing Password (400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/login"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "\n{\n\n  \"email\": \"{{test_email}}\"\n\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "pm.test('Status 400', () => pm.response.to.have.status(400));",
+              "",
+              "const j = pm.response.json();",
+              "",
+              "pm.test('Error schema is exact', () => {",
+              "",
+              "  pm.expect(j).to.have.all.keys('error');",
+              "",
+              "  pm.expect(j.error).to.be.a('string').and.not.empty;",
+              "",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Profile \u2014 Me",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/me"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "",
+              "const j = pm.response.json();",
+              "",
+              "pm.test('Profile response schema is exact', () => {",
+              "",
+              "  pm.expect(j).to.have.all.keys('message', 'data');",
+              "",
+              "  pm.expect(j.message).to.eql('Success');",
+              "",
+              "  pm.expect(j.data).to.have.all.keys('id', 'username', 'email', 'first_name', 'last_name', 'full_name');",
+              "",
+              "  pm.expect(j.data.email).to.eql(pm.collectionVariables.get('test_email'));",
+              "",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Profile \u2014 Me Unauthorized (401)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/me"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "pm.test('Status 401', () => pm.response.to.have.status(401));",
+              "",
+              "const j = pm.response.json();",
+              "",
+              "pm.test('Error schema is exact', () => {",
+              "",
+              "  pm.expect(j).to.have.all.keys('error');",
+              "",
+              "  pm.expect(j.error).to.be.a('string').and.not.empty;",
+              "",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Notes \u2014 Create",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/notes"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "\n{\n\n  \"title\": \"{{note_title}}\",\n\n  \"content\": \"{{note_content}}\",\n\n  \"category\": \"{{note_category}}\",\n\n  \"color\": \"{{note_color}}\"\n\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "",
+              "const j = pm.response.json();",
+              "",
+              "pm.test('Create note response schema is exact', () => {",
+              "",
+              "  pm.expect(j).to.have.all.keys('message', 'data');",
+              "",
+              "  pm.expect(j.message).to.eql('Note created');",
+              "",
+              "  pm.expect(j.data).to.have.all.keys('id', 'user_id', 'title', 'content', 'category', 'color', 'is_pinned', 'created_at', 'updated_at');",
+              "",
+              "  pm.expect(j.data.title).to.eql(pm.collectionVariables.get('note_title'));",
+              "",
+              "  pm.expect(j.data.content).to.eql(pm.collectionVariables.get('note_content'));",
+              "",
+              "  pm.expect(j.data.category).to.eql(pm.collectionVariables.get('note_category'));",
+              "",
+              "  pm.expect(j.data.color).to.eql(pm.collectionVariables.get('note_color'));",
+              "",
+              "  pm.expect(j.data.is_pinned).to.be.a('boolean');",
+              "",
+              "});",
+              "",
+              "pm.collectionVariables.set('note_id', String(j.data.id));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Notes \u2014 List",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/notes"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "",
+              "const j = pm.response.json();",
+              "",
+              "pm.test('List notes response schema is exact', () => {",
+              "",
+              "  pm.expect(j).to.have.all.keys('message', 'data');",
+              "",
+              "  pm.expect(j.message).to.eql('Success');",
+              "",
+              "  pm.expect(j.data).to.have.all.keys('notes', 'total', 'page', 'per_page', 'pages');",
+              "",
+              "  pm.expect(j.data.notes).to.be.an('array');",
+              "",
+              "  pm.expect(j.data.total).to.be.a('number');",
+              "",
+              "  pm.expect(j.data.page).to.be.a('number');",
+              "",
+              "  pm.expect(j.data.per_page).to.be.a('number');",
+              "",
+              "  pm.expect(j.data.pages).to.be.a('number');",
+              "",
+              "  const createdId = String(pm.collectionVariables.get('note_id'));",
+              "",
+              "  const found = j.data.notes.find(note => String(note.id) === createdId);",
+              "",
+              "  pm.expect(found, 'created note should appear in list').to.exist;",
+              "",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Notes \u2014 Get By ID",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/notes/{{note_id}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "",
+              "const j = pm.response.json();",
+              "",
+              "pm.test('Get note response schema is exact', () => {",
+              "",
+              "  pm.expect(j).to.have.all.keys('message', 'data');",
+              "",
+              "  pm.expect(j.message).to.eql('Success');",
+              "",
+              "  pm.expect(j.data).to.have.all.keys('id', 'user_id', 'title', 'content', 'category', 'color', 'is_pinned', 'created_at', 'updated_at');",
+              "",
+              "  pm.expect(String(j.data.id)).to.eql(String(pm.collectionVariables.get('note_id')));",
+              "",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Notes \u2014 Update",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/notes/{{note_id}}"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "\n{\n\n  \"title\": \"Updated {{note_title}}\",\n\n  \"content\": \"Updated {{note_content}}\",\n\n  \"category\": \"work\",\n\n  \"color\": \"green\"\n\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "",
+              "const j = pm.response.json();",
+              "",
+              "pm.test('Update note response schema is exact', () => {",
+              "",
+              "  pm.expect(j).to.have.all.keys('message', 'data');",
+              "",
+              "  pm.expect(j.message).to.eql('Note updated');",
+              "",
+              "  pm.expect(j.data).to.have.all.keys('id', 'user_id', 'title', 'content', 'category', 'color', 'is_pinned', 'created_at', 'updated_at');",
+              "",
+              "  pm.expect(j.data.title).to.eql(`Updated ${pm.collectionVariables.get('note_title')}`);",
+              "",
+              "  pm.expect(j.data.content).to.eql(`Updated ${pm.collectionVariables.get('note_content')}`);",
+              "",
+              "  pm.expect(j.data.category).to.eql('work');",
+              "",
+              "  pm.expect(j.data.color).to.eql('green');",
+              "",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Notes \u2014 Delete",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/notes/{{note_id}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "",
+              "const j = pm.response.json();",
+              "",
+              "pm.test('Delete note response schema is exact', () => {",
+              "",
+              "  pm.expect(j).to.have.all.keys('message');",
+              "",
+              "  pm.expect(j.message).to.eql('Note deleted');",
+              "",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Notes \u2014 Get Deleted Note (404)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/notes/{{note_id}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "",
+              "pm.test('Status 404', () => pm.response.to.have.status(404));",
+              "",
+              "const j = pm.response.json();",
+              "",
+              "pm.test('Error schema is exact', () => {",
+              "",
+              "  pm.expect(j).to.have.all.keys('error');",
+              "",
+              "  pm.expect(j.error).to.be.a('string').and.not.empty;",
+              "",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:5000/api"
+    },
+    {
+      "key": "test_email",
+      "value": ""
+    },
+    {
+      "key": "test_password",
+      "value": "password123"
+    },
+    {
+      "key": "updated_password",
+      "value": "newpassword456"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "note_id",
+      "value": ""
+    },
+    {
+      "key": "note_title",
+      "value": "My First Note"
+    },
+    {
+      "key": "note_content",
+      "value": "This is the note content."
+    },
+    {
+      "key": "note_category",
+      "value": "Work"
+    },
+    {
+      "key": "note_color",
+      "value": "#fffbe6"
+    }
+  ],
+  "event": []
+}

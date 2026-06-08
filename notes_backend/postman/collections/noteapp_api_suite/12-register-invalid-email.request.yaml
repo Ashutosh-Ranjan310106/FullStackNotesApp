@@ -1,0 +1,27 @@
+$kind: http-request
+name: Register — Invalid Email (400)
+method: POST
+url: '{{base_url}}/register'
+order: 130
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "first_name": "Test",
+      "last_name": "User",
+      "email": "not-an-email",
+      "password": "{{test_password}}"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status 400', () => pm.response.to.have.status(400));
+      const j = pm.response.json();
+      pm.test('Error schema is exact', () => {
+        pm.expect(j).to.have.all.keys('error');
+        pm.expect(j.error).to.be.a('string').and.include('email');
+      });

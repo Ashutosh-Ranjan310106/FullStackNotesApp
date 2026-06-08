@@ -1,0 +1,30 @@
+$kind: http-request
+name: Login — Success
+method: POST
+url: '{{base_url}}/login'
+order: 210
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "{{test_email}}",
+      "password": "{{test_password}}"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status 200', () => pm.response.to.have.status(200));
+      const j = pm.response.json();
+      pm.test('Login response schema is exact', () => {
+        pm.expect(j).to.have.all.keys('message', 'data');
+        pm.expect(j.message).to.eql('Login successful');
+        pm.expect(j.data).to.have.all.keys('user', 'access_token');
+        pm.expect(j.data.access_token).to.be.a('string').and.not.empty;
+        pm.expect(j.data.user).to.have.all.keys('id', 'username', 'email', 'first_name', 'last_name', 'full_name');
+        pm.expect(j.data.user.email).to.eql(pm.collectionVariables.get('test_email'));
+      });
+      pm.collectionVariables.set('token', j.data.access_token);

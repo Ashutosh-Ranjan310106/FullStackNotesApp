@@ -1,0 +1,80 @@
+$kind: http-request
+
+name: Register — Success
+
+method: POST
+
+url: '{{base_url}}/register'
+
+order: 110
+
+headers:
+
+  - key: Content-Type
+
+    value: application/json
+
+body:
+
+  type: json
+
+  content: |-
+
+    {
+
+      "first_name": "Test",
+
+      "last_name": "User",
+
+      "email": "{{test_email}}",
+
+      "password": "{{test_password}}"
+
+    }
+
+scripts:
+
+  - type: beforeRequest
+
+    language: text/javascript
+
+    code: |-
+
+      const uniqueEmail = `user_${Date.now()}_${Math.floor(Math.random() * 10000)}@example.com`;
+
+      pm.collectionVariables.set('test_email', uniqueEmail);
+
+      pm.collectionVariables.set('duplicate_email', uniqueEmail);
+
+  - type: afterResponse
+
+    language: text/javascript
+
+    code: |-
+
+      pm.test('Status 201', () => pm.response.to.have.status(201));
+
+      const j = pm.response.json();
+
+      pm.test('Register response schema is exact', () => {
+
+        pm.expect(j).to.have.all.keys('message', 'data');
+
+        pm.expect(j.message).to.eql('Registration successful');
+
+        pm.expect(j.data).to.have.all.keys('user', 'access_token');
+
+        pm.expect(j.data.access_token).to.be.a('string').and.not.empty;
+
+        pm.expect(j.data.user).to.have.all.keys('id', 'username', 'email', 'first_name', 'last_name', 'full_name');
+
+        pm.expect(j.data.user.email).to.eql(pm.collectionVariables.get('test_email'));
+
+        pm.expect(j.data.user.first_name).to.eql('Test');
+
+        pm.expect(j.data.user.last_name).to.eql('User');
+
+      });
+
+      pm.collectionVariables.set('token', j.data.access_token);
+

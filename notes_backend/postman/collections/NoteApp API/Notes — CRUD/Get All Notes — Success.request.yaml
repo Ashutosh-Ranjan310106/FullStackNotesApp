@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{base_url}}/notes"
+method: GET
+headers:
+  Authorization: Bearer {{token}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 200', () => pm.response.to.have.status(200));
+      const j = pm.response.json();
+      pm.test('notes is array', () => pm.expect(j.data.notes).to.be.an('array'));
+      pm.test('Has pagination fields', () => {
+        pm.expect(j.data.total).to.be.a('number');
+        pm.expect(j.data.page).to.be.a('number');
+        pm.expect(j.data.pages).to.be.a('number');
+      });
+    language: text/javascript
+order: 4000

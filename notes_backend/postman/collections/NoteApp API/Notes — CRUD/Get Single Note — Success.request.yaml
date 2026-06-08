@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{base_url}}/notes/{{note_id}}"
+method: GET
+headers:
+  Authorization: Bearer {{token}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 200', () => pm.response.to.have.status(200));
+      pm.test('ID matches', () => pm.expect(pm.response.json().data.id).to.eql(pm.collectionVariables.get('note_id')));
+    language: text/javascript
+order: 9000

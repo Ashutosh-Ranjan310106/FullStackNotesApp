@@ -1,0 +1,26 @@
+$kind: http-request
+url: "{{base_url}}/notes"
+method: POST
+headers:
+  Content-Type: application/json
+  Authorization: Bearer {{token}}
+body:
+  type: text
+  content: |-
+    {
+      "title": "My First Note",
+      "content": "This is the note content.",
+      "category": "Work",
+      "color": "#fffbe6"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 201', () => pm.response.to.have.status(201));
+      const j = pm.response.json();
+      pm.test('Has note id', () => pm.expect(j.data.id).to.be.a('string'));
+      pm.collectionVariables.set('note_id', j.data.id);
+      pm.test('Title matches', () => pm.expect(j.data.title).to.eql('My First Note'));
+      pm.test('is_pinned default false', () => pm.expect(j.data.is_pinned).to.be.false);
+    language: text/javascript
+order: 1000

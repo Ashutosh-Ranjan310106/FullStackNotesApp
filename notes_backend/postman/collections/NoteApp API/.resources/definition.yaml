@@ -1,0 +1,6 @@
+$kind: collection
+description: Full test suite for NoteApp API Gateway — Auth + Notes services. Covers success and error cases.
+variables:
+  base_url: http://localhost:5000/api
+  token: ""
+  note_id: ""

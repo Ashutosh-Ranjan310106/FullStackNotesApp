@@ -1,0 +1,27 @@
+$kind: http-request
+name: Register — Duplicate Email (409)
+method: POST
+url: '{{base_url}}/register'
+order: 150
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "first_name": "Test",
+      "last_name": "User",
+      "email": "{{duplicate_email}}",
+      "password": "{{test_password}}"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status 409', () => pm.response.to.have.status(409));
+      const j = pm.response.json();
+      pm.test('Error schema is exact', () => {
+        pm.expect(j).to.have.all.keys('error');
+        pm.expect(j.error).to.include('already exists');
+      });

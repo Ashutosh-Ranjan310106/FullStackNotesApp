@@ -1,0 +1,39 @@
+$kind: collection
+name: NoteApp API Suite
+description: 'Reusable API test suite for NoteApp API Gateway covering auth, profile, and notes flows.'
+variables:
+  - key: base_url
+    value: 'http://localhost:5000/api'
+  - key: test_email
+    value: ''
+  - key: test_password
+    value: 'password123'
+  - key: updated_password
+    value: 'newpassword456'
+  - key: token
+    value: ''
+  - key: note_id
+    value: ''
+  - key: note_title
+    value: 'My First Note'
+  - key: note_content
+    value: 'This is the note content.'
+  - key: note_category
+    value: 'Work'
+  - key: note_color
+    value: '#fffbe6'
+  - key: duplicate_email
+    value: ''
+scripts:
+  - type: http:beforeRequest
+    language: text/javascript
+    code: |-
+      if (!pm.collectionVariables.get('test_password')) {
+        pm.collectionVariables.set('test_password', 'password123');
+      }
+  - type: http:afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Response time is under 5000ms', () => {
+        pm.expect(pm.response.responseTime).to.be.below(5000);
+      });

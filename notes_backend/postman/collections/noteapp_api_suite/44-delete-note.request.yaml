@@ -1,0 +1,18 @@
+$kind: http-request
+name: Notes — Delete
+method: DELETE
+url: '{{base_url}}/notes/{{note_id}}'
+order: 450
+headers:
+  - key: Authorization
+    value: 'Bearer {{token}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status 200', () => pm.response.to.have.status(200));
+      const j = pm.response.json();
+      pm.test('Delete note response schema is exact', () => {
+        pm.expect(j).to.have.all.keys('message');
+        pm.expect(j.message).to.eql('Note deleted');
+      });

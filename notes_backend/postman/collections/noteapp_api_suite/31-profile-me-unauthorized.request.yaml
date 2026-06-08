@@ -1,0 +1,15 @@
+$kind: http-request
+name: Profile — Me Unauthorized (401)
+method: GET
+url: '{{base_url}}/me'
+order: 320
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status 401', () => pm.response.to.have.status(401));
+      const j = pm.response.json();
+      pm.test('Error schema is exact', () => {
+        pm.expect(j).to.have.all.keys('error');
+        pm.expect(j.error).to.be.a('string').and.not.empty;
+      });

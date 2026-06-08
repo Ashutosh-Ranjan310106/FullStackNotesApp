@@ -1,0 +1,36 @@
+$kind: http-request
+name: Notes — Create
+method: POST
+url: '{{base_url}}/notes'
+order: 410
+headers:
+  - key: Content-Type
+    value: application/json
+  - key: Authorization
+    value: 'Bearer {{token}}'
+body:
+  type: json
+  content: |-
+    {
+      "title": "{{note_title}}",
+      "content": "{{note_content}}",
+      "category": "{{note_category}}",
+      "color": "{{note_color}}"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status 201', () => pm.response.to.have.status(201));
+      const j = pm.response.json();
+      pm.test('Create note response schema is exact', () => {
+        pm.expect(j).to.have.all.keys('message', 'data');
+        pm.expect(j.message).to.eql('Note created');
+        pm.expect(j.data).to.have.all.keys('id', 'user_id', 'title', 'content', 'category', 'color', 'is_pinned', 'created_at', 'updated_at');
+        pm.expect(j.data.title).to.eql(pm.collectionVariables.get('note_title'));
+        pm.expect(j.data.content).to.eql(pm.collectionVariables.get('note_content'));
+        pm.expect(j.data.category).to.eql(pm.collectionVariables.get('note_category'));
+        pm.expect(j.data.color).to.eql(pm.collectionVariables.get('note_color'));
+        pm.expect(j.data.is_pinned).to.be.a('boolean');
+      });
+      pm.collectionVariables.set('note_id', String(j.data.id));

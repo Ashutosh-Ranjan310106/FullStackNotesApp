@@ -1,0 +1,24 @@
+$kind: http-request
+url: "{{base_url}}/register"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "first_name": "Test",
+      "last_name": "User",
+      "email": "testuser@example.com",
+      "password": "password123"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 201', () => pm.response.to.have.status(201));
+      const j = pm.response.json();
+      pm.test('Has access_token', () => pm.expect(j.data.access_token).to.be.a('string'));
+      pm.collectionVariables.set('token', j.data.access_token);
+      pm.test('User email matches', () => pm.expect(j.data.user.email).to.eql('testuser@example.com'));
+    language: text/javascript
+order: 1000

@@ -1,0 +1,18 @@
+$kind: http-request
+name: Notes — Get Deleted Note (404)
+method: GET
+url: '{{base_url}}/notes/{{note_id}}'
+order: 460
+headers:
+  - key: Authorization
+    value: 'Bearer {{token}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status 404', () => pm.response.to.have.status(404));
+      const j = pm.response.json();
+      pm.test('Error schema is exact', () => {
+        pm.expect(j).to.have.all.keys('error');
+        pm.expect(j.error).to.be.a('string').and.not.empty;
+      });

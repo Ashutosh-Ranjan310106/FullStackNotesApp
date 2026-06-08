@@ -1,0 +1,25 @@
+$kind: collection
+name: NoteApp API Suite
+description: 'Reusable API test suite for NoteApp API Gateway covering auth, profile, and notes flows.'
+version: 1
+variables:
+  - key: base_url
+    value: 'http://localhost:5000/api'
+  - key: test_email
+    value: ''
+  - key: test_password
+    value: 'password123'
+  - key: updated_password
+    value: 'newpassword456'
+  - key: token
+    value: ''
+  - key: note_id
+    value: ''
+  - key: note_title
+    value: 'My First Note'
+  - key: note_content
+    value: 'This is the note content.'
+  - key: note_category
+    value: 'Work'
+  - key: note_color
+    value: '#fffbe6'

@@ -1,0 +1,27 @@
+$kind: http-request
+name: Notes — List
+method: GET
+url: '{{base_url}}/notes'
+order: 420
+headers:
+  - key: Authorization
+    value: 'Bearer {{token}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status 200', () => pm.response.to.have.status(200));
+      const j = pm.response.json();
+      pm.test('List notes response schema is exact', () => {
+        pm.expect(j).to.have.all.keys('message', 'data');
+        pm.expect(j.message).to.eql('Success');
+        pm.expect(j.data).to.have.all.keys('notes', 'total', 'page', 'per_page', 'pages');
+        pm.expect(j.data.notes).to.be.an('array');
+        pm.expect(j.data.total).to.be.a('number');
+        pm.expect(j.data.page).to.be.a('number');
+        pm.expect(j.data.per_page).to.be.a('number');
+        pm.expect(j.data.pages).to.be.a('number');
+        const createdId = String(pm.collectionVariables.get('note_id'));
+        const found = j.data.notes.find(note => String(note.id) === createdId);
+        pm.expect(found, 'created note should appear in list').to.exist;
+      });

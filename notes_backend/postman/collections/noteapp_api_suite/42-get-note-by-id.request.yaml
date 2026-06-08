@@ -1,0 +1,20 @@
+$kind: http-request
+name: Notes — Get By ID
+method: GET
+url: '{{base_url}}/notes/{{note_id}}'
+order: 430
+headers:
+  - key: Authorization
+    value: 'Bearer {{token}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status 200', () => pm.response.to.have.status(200));
+      const j = pm.response.json();
+      pm.test('Get note response schema is exact', () => {
+        pm.expect(j).to.have.all.keys('message', 'data');
+        pm.expect(j.message).to.eql('Success');
+        pm.expect(j.data).to.have.all.keys('id', 'user_id', 'title', 'content', 'category', 'color', 'is_pinned', 'created_at', 'updated_at');
+        pm.expect(String(j.data.id)).to.eql(String(pm.collectionVariables.get('note_id')));
+      });
